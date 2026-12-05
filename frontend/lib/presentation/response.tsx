@@ -59,6 +59,9 @@ export function presentationDocument(payload: Parameters<typeof renderPresentati
 })();
 </script>`;
   html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="generator" content="Next.js / React">');
+  if (!html.includes('/privacy-policy/') && html.includes('All rights reserved.')) {
+    html = html.replace('All rights reserved.', 'All rights reserved. <a href="/privacy-policy/" style="color:inherit;text-decoration:underline;margin-left:10px;">Privacy Policy</a>');
+  }
   html = html.includes('</body>') ? html.replace('</body>', bootstrap+'</body>') : html+bootstrap;
   return html;
 }

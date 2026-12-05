@@ -1,5 +1,6 @@
 
 from django.contrib import admin
+from django.http import HttpResponse
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
@@ -56,7 +57,15 @@ urlpatterns = [
 
 ]
 
+def ads_txt(_request):
+    return HttpResponse(
+        'google.com, pub-6096088794151191, DIRECT, f08c47fec0942fa0\n',
+        content_type='text/plain; charset=utf-8',
+    )
+
+
 urlpatterns = [
+    path('ads.txt', ads_txt, name='ads_txt'),
     *i18n_patterns(*urlpatterns, prefix_default_language=False),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
