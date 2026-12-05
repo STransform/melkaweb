@@ -7,7 +7,7 @@ const browser = await chromium.launch({executablePath:process.env.MELKA_BROWSER_
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  const post={id:1,title:'Deploy Django with Docker',summary:'A practical guide from your first image to a repeatable deployment.',content:'## What we will build\n\nBuild a repeatable deployment with **Docker**.\n\n## Configure the application\n\n```python\nprint("Hello, Melka!")\n```\n\n> **Note:** Keep your secrets outside your image.\n\n| Setting | Value |\n| --- | --- |\n| PORT | 8000 |',format:'markdown',canonical:'https://melka.test/tutorials/docker/',url:'/tutorials/docker/',category:'DevOps',difficulty:'Beginner',tags:['Docker','Django'],minutes:5,author:'Simon Temesgen',author_bio:'Software engineer sharing practical lessons.',published:'2026-11-09T10:00:00Z',updated:'2026-11-09T10:00:00Z',prerequisites:'Python basics and Docker installed.',likes:0,views:0,lessons:[],comments:[],related:[]};
+  const post={id:1,title:'Deploy Django with Docker',summary:'A practical guide from your first image to a repeatable deployment.',content:'## What we will build\n\nBuild a repeatable deployment with **Docker**.\n\n![Architecture diagram](/tutorial-diagram.svg)\n\n## Configure the application\n\n```python\nprint("Hello, Melka!")\n```\n\n> **Note:** Keep your secrets outside your image.\n\n| Setting | Value |\n| --- | --- |\n| PORT | 8000 |',format:'markdown',canonical:'https://melka.test/tutorials/docker/',url:'/tutorials/docker/',category:'DevOps',difficulty:'Beginner',tags:['Docker','Django'],minutes:5,author:'Simon Temesgen',author_bio:'Software engineer sharing practical lessons.',published:'2026-11-09T10:00:00Z',updated:'2026-11-09T10:00:00Z',prerequisites:'Python basics and Docker installed.',likes:0,views:0,lessons:[],comments:[],related:[]};
   post.content+='\n\n## Working with queues\n\n```java\nQueue<String> applications = new LinkedList<>();\n\napplications.offer("APP-001");\napplications.offer("APP-002");\napplications.offer("APP-003");\n\nSystem.out.println(applications.poll());\n```';
   let content=tutorialNodes({tutorial:post},'test-csrf').find(n=>n.args==='content').body[0].text;
   await page.route('https://melka.test/**',async route=>{
@@ -15,6 +15,7 @@ try {
     if(url.pathname==='/static/front/css/tutorials.css')return route.fulfill({contentType:'text/css',body:await readFile(new URL('../../static/front/css/tutorials.css',import.meta.url),'utf8')});
     if(url.pathname==='/static/front/css/tutorial-code.css')return route.fulfill({contentType:'text/css',body:await readFile(new URL('../../static/front/css/tutorial-code.css',import.meta.url),'utf8')});
     if(url.pathname==='/static/front/js/tutorials.js')return route.fulfill({contentType:'text/javascript',body:await readFile(new URL('../../static/front/js/tutorials.js',import.meta.url),'utf8')});
+    if(url.pathname==='/tutorial-diagram.svg')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300"><rect width="1200" height="300" fill="#def5ff"/><text x="60" y="160" font-size="64">Full tutorial image</text></svg>'});
     if(url.pathname.includes('/visit/'))return route.fulfill({json:{views:1,likes:0,liked:false}});
     if(url.pathname.includes('/like/'))return route.fulfill({json:{likes:1,liked:true}});
     if(url.pathname.includes('/comments/'))return route.fulfill({status:201,json:{message:'Thank you! Your comment will appear after approval.'}});
@@ -27,6 +28,14 @@ try {
   await contents.getByRole('link',{name:'Configure the application'}).click();
   await expect(contents.getByRole('link',{name:'Configure the application'})).toHaveAttribute('aria-current','location');
   await expect(page.getByRole('button',{name:'Copy code'}).first()).toBeVisible();
+  const tutorialImage=page.getByRole('button',{name:'Expand image: Architecture diagram'});
+  await expect(tutorialImage).toBeVisible();
+  await tutorialImage.click();
+  await expect(page.getByRole('dialog',{name:'Expanded tutorial image'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Close expanded image'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog',{name:'Expanded tutorial image'})).toBeHidden();
+  await expect(tutorialImage).toBeFocused();
   await expect(page.locator('.tutorial-code-language').first()).toHaveText('Python');
   await page.addStyleTag({content:'.tutorial-prose code.hljs{color:#212529;background:#fff}'});
   assert.equal(await page.locator('.tutorial-prose pre code').first().evaluate(el=>getComputedStyle(el).color),'rgb(230, 237, 243)','Readable code colour survives theme overrides');

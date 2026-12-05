@@ -13,6 +13,55 @@
     if (!button.isConnected) pre.appendChild(button);
   });
   if (!root) return;
+  const proseImages = Array.from(root.querySelectorAll('.tutorial-prose img, .tutorial-cover:not(.tutorial-cover-fallback)'));
+  let imageLightbox;
+  let imageLightboxImage;
+  let imageLightboxClose;
+  let imageOpener;
+  function closeImageLightbox() {
+    if (!imageLightbox || imageLightbox.hidden) return;
+    imageLightbox.hidden = true;
+    document.body.classList.remove('tutorial-image-open');
+    imageLightboxImage.removeAttribute('src');
+    if (imageOpener && document.contains(imageOpener)) imageOpener.focus();
+    imageOpener = null;
+  }
+  function openImageLightbox(image) {
+    if (!imageLightbox) {
+      imageLightbox = document.createElement('div');
+      imageLightbox.className = 'tutorial-image-lightbox';
+      imageLightbox.hidden = true;
+      imageLightbox.setAttribute('role', 'dialog');
+      imageLightbox.setAttribute('aria-modal', 'true');
+      imageLightbox.setAttribute('aria-label', 'Expanded tutorial image');
+      imageLightbox.innerHTML = '<button type="button" class="tutorial-image-lightbox__close" aria-label="Close expanded image">×</button><img class="tutorial-image-lightbox__image" alt="">';
+      document.body.appendChild(imageLightbox);
+      imageLightboxImage = imageLightbox.querySelector('img');
+      imageLightboxClose = imageLightbox.querySelector('button');
+      imageLightboxClose.addEventListener('click', closeImageLightbox);
+      imageLightbox.addEventListener('click', function (event) {
+        if (event.target === imageLightbox) closeImageLightbox();
+      });
+    }
+    imageOpener = image;
+    imageLightboxImage.src = image.currentSrc || image.src;
+    imageLightboxImage.alt = image.alt || 'Expanded tutorial image';
+    imageLightbox.hidden = false;
+    document.body.classList.add('tutorial-image-open');
+    imageLightboxClose.focus();
+  }
+  proseImages.forEach(function (image) {
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', (image.alt ? 'Expand image: ' + image.alt : 'Expand image'));
+    image.addEventListener('click', function () { openImageLightbox(image); });
+    image.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openImageLightbox(image); }
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeImageLightbox();
+  });
   const feedback = root.querySelector('[data-feedback]');
   const id = root.dataset.tutorialId;
   let csrf = root.dataset.csrf;
