@@ -40,6 +40,8 @@ jobs:
           cache: "pip"
 
       - name: Install Python dependencies & test
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key
         run: |
           sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
           pip install -r requirements.txt
@@ -102,6 +104,7 @@ jobs:
           username: ${{ secrets.CPANEL_FTP_USERNAME }}
           password: ${{ secrets.CPANEL_FTP_PASSWORD }}
           server-dir: ${{ secrets.CPANEL_FTP_DIR || '/malkaa/' }}
+          security: loose
           dangerous-clean-slate: false
           exclude: |
             **/.git*
