@@ -47,57 +47,13 @@ jobs:
           pip install -r requirements.txt
           python manage.py test core.test_frontend_api core.test_admin_api accounts.tests --settings=core.frontend_test_settings
 
-      - name: Deploy via SSH/rsync (if CPANEL_SSH_HOST secret is set)
-        if: ${{ secrets.CPANEL_SSH_HOST != '' && secrets.CPANEL_SSH_KEY != '' }}
-        env:
-          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
-          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
-          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT || '22' }}
-          APP_DIR: ${{ secrets.CPANEL_APP_DIR || '/home/melkaanm/malkaa' }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/cpanel_deploy
-          chmod 600 ~/.ssh/cpanel_deploy
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
-
-          rsync -avz \
-            -e "ssh -i ~/.ssh/cpanel_deploy -p $SSH_PORT" \
-            --exclude ".git/" \
-            --exclude ".github/" \
-            --exclude ".env" \
-            --exclude ".env.*" \
-            --exclude ".venv/" \
-            --exclude "otech-venv/" \
-            --exclude "frontend/node_modules/" \
-            --exclude "frontend/.next/" \
-            --exclude "frontend/.next-publish-check/" \
-            --exclude "media/" \
-            --exclude "staticfiles/" \
-            --exclude "tmp/" \
-            --exclude "frontend/tmp/" \
-            --exclude "*.log" \
-            --exclude "*.zip" \
-            --exclude "*.sql" \
-            ./ "${SSH_USER}@${SSH_HOST}:${APP_DIR}/"
-
-          rsync -avz --delete \
-            -e "ssh -i ~/.ssh/cpanel_deploy -p $SSH_PORT" \
-            --exclude "cache/" \
-            --exclude "dev/" \
-            ./frontend/.next/ "${SSH_USER}@${SSH_HOST}:${APP_DIR}/frontend/.next/"
-
-          ssh -i ~/.ssh/cpanel_deploy -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
-            "mkdir -p ${APP_DIR}/tmp ${APP_DIR}/frontend/tmp && touch ${APP_DIR}/tmp/restart.txt ${APP_DIR}/frontend/tmp/restart.txt"
-
-      - name: Create restart trigger files for FTP deploy
-        if: ${{ secrets.CPANEL_SSH_HOST == '' && secrets.CPANEL_FTP_SERVER != '' }}
+      - name: Create restart trigger files for LiteSpeed/Passenger
         run: |
           mkdir -p tmp frontend/tmp
           date -u +"%Y-%m-%dT%H:%M:%SZ" > tmp/restart.txt
           date -u +"%Y-%m-%dT%H:%M:%SZ" > frontend/tmp/restart.txt
 
-      - name: Deploy via FTPS (if CPANEL_FTP_SERVER secret is set)
-        if: ${{ secrets.CPANEL_SSH_HOST == '' && secrets.CPANEL_FTP_SERVER != '' }}
+      - name: Deploy via FTPS to cPanel
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.CPANEL_FTP_SERVER }}
