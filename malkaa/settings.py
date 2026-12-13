@@ -25,6 +25,7 @@ CSRF_TRUSTED_ORIGINS = [
     'https://localhost.com', 
     'https://melkaa.com',
     'https://www.melkaa.com',
+    'https://backend.melkaa.com',
 ]
 CSRF_TRUSTED_ORIGINS += [
     origin.strip() for origin in config('FRONTEND_ORIGINS', default='').split(',')
@@ -32,7 +33,11 @@ CSRF_TRUSTED_ORIGINS += [
 ]
 
 # lists of allowed hosts
-ALLOWED_HOSTS = ['melkaa.com', 'www.melkaa.com','127.0.0.1','localhost']
+ALLOWED_HOSTS = ['melkaa.com', 'www.melkaa.com', 'backend.melkaa.com', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS += [
+    host.strip() for host in config('DJANGO_ALLOWED_HOSTS', default='').split(',')
+    if host.strip()
+]
 USE_X_FORWARDED_HOST = True
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG

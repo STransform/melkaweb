@@ -15,16 +15,36 @@ export type AdminStatsPayload = {
   }[];
 };
 
-export const getAdminStats = cache(async (cookie: string): Promise<{ status: number; ok: boolean; data: AdminStatsPayload | null }> => {
-  const response = await fetch(`${process.env.DJANGO_ORIGIN || 'http://127.0.0.1:8000'}/api/frontend/admin-stats/`, {
-    cache: 'no-store',
-    redirect: 'manual',
-    headers: { cookie },
-  });
-  return {
-    status: response.status,
-    ok: response.ok,
-    data: response.ok ? await response.json() : null,
-  };
-});
+export async function fetchAdminJson<T>(
+  path: string,
+  cookie: string,
+): Promise<{ status: number; ok: boolean; data: T | null }> {
+  const origin = process.env.DJANGO_ORIGIN || 'http://127.0.0.1:8000';
+  try {
+    const response = await fetch(`${origin}${path}`, {
+      cache: 'no-store',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+      headers: { cookie },
+    });
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok || !contentType.includes('application/json')) {
+      if (response.status >= 400 || (response.ok && !contentType.includes('application/json'))) {
+        console.error(`Admin API unexpected response for ${path}: status=${response.status} contentType=${contentType}`);
+      }
+      return { status: response.status, ok: false, data: null };
+    }
+    return {
+      status: response.status,
+      ok: true,
+      data: (await response.json()) as T,
+    };
+  } catch (error) {
+    console.error(`Admin API request failed for ${path} (DJANGO_ORIGIN=${origin}):`, error);
+    return { status: 502, ok: false, data: null };
+  }
+}
 
+export const getAdminStats = cache((cookie: string) =>
+  fetchAdminJson<AdminStatsPayload>('/api/frontend/admin-stats/', cookie),
+);

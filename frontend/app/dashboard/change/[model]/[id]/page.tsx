@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { fetchAdminJson } from '../../../../../lib/admin-stats';
 import ModelForm, { FieldDefinition } from '../../../ModelForm';
 
 type Props = {
@@ -18,23 +19,16 @@ type ItemResponse = {
 };
 
 async function getItemData(model: string, id: string): Promise<ItemResponse | null> {
-  try {
-    const incoming = await headers();
-    const res = await fetch(`${process.env.DJANGO_ORIGIN || 'http://127.0.0.1:8000'}/api/frontend/admin/${model}/${id}/`, {
-      cache: 'no-store',
-      headers: {
-        cookie: incoming.get('cookie') || '',
-      },
-    });
-    if (res.status === 404) return null;
-    if (res.status === 302 || res.status === 403) {
-      redirect('/accounts/login/?next=' + encodeURIComponent(`/dashboard/change/${model}/${id}/`));
-    }
-    return await res.json();
-  } catch (e) {
-    if (e && typeof e === 'object' && 'digest' in e) throw e;
-    return null;
+  const incoming = await headers();
+  const result = await fetchAdminJson<ItemResponse>(
+    `/api/frontend/admin/${model}/${id}/`,
+    incoming.get('cookie') || '',
+  );
+  if (result.status === 404) return null;
+  if (result.status === 302 || result.status === 401 || result.status === 403) {
+    redirect('/accounts/login/?next=' + encodeURIComponent(`/dashboard/change/${model}/${id}/`));
   }
+  return result.data;
 }
 
 export default async function ChangePage({ params }: Props) {

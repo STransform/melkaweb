@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { fetchAdminJson } from '../../../../lib/admin-stats';
 import ModelForm, { FieldDefinition } from '../../ModelForm';
 
 type Props = {
@@ -17,23 +18,16 @@ type SchemaResponse = {
 };
 
 async function getSchema(model: string): Promise<SchemaResponse | null> {
-  try {
-    const incoming = await headers();
-    const res = await fetch(`${process.env.DJANGO_ORIGIN || 'http://127.0.0.1:8000'}/api/frontend/admin/${model}/?action=create`, {
-      cache: 'no-store',
-      headers: {
-        cookie: incoming.get('cookie') || '',
-      },
-    });
-    if (res.status === 404) return null;
-    if (res.status === 302 || res.status === 403) {
-      redirect('/accounts/login/?next=' + encodeURIComponent(`/dashboard/create/${model}/`));
-    }
-    return await res.json();
-  } catch (e) {
-    if (e && typeof e === 'object' && 'digest' in e) throw e;
-    return null;
+  const incoming = await headers();
+  const result = await fetchAdminJson<SchemaResponse>(
+    `/api/frontend/admin/${model}/?action=create`,
+    incoming.get('cookie') || '',
+  );
+  if (result.status === 404) return null;
+  if (result.status === 302 || result.status === 401 || result.status === 403) {
+    redirect('/accounts/login/?next=' + encodeURIComponent(`/dashboard/create/${model}/`));
   }
+  return result.data;
 }
 
 export default async function CreatePage({ params }: Props) {
