@@ -62,6 +62,9 @@ export function presentationDocument(payload: Parameters<typeof renderPresentati
   if (!html.includes('/privacy-policy/') && html.includes('All rights reserved.')) {
     html = html.replace('All rights reserved.', 'All rights reserved. <a href="/privacy-policy/" style="color:inherit;text-decoration:underline;margin-left:10px;">Privacy Policy</a>');
   }
+  if (html.includes('id="header"')) {
+    html = html.replace('</body>', '<link rel="stylesheet" href="/static/front/css/navbar-responsive.css"></body>');
+  }
   html = html.includes('</body>') ? html.replace('</body>', bootstrap+'</body>') : html+bootstrap;
   return html;
 }

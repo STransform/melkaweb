@@ -1,0 +1,43 @@
+/* Prevent navbar logo/link overlap across tablet & small-desktop widths */
+@media (min-width: 992px) {
+  #header .header-container {
+    gap: 1.25rem;
+  }
+
+  #header .header-nav-main {
+    position: static;
+    transform: none;
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  #header .header-nav-main ul {
+    gap: clamp(0.85rem, 1.8vw, 2rem);
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+  #header .logo-text {
+    font-size: 1.45rem;
+  }
+
+  #header .nav-link {
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 480px) {
+  #header .logo-text {
+    font-size: 1.25rem;
+  }
+
+  #header .header-logo img,
+  #header .header-logo svg {
+    height: 38px;
+  }
+}
