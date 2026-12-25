@@ -59,6 +59,26 @@ export function presentationDocument(payload: Parameters<typeof renderPresentati
 })();
 </script>`;
   html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="generator" content="Next.js / React">');
+  const emptyListTemplates: Record<string, string[]> = {
+    'front/gallery.html': ['images'],
+    'front/videos.html': ['gallery_videos'],
+    'front/event.html': ['events'],
+    'front/bid.html': ['bids'],
+    'front/docs.html': ['documents', 'docs'],
+    'front/vacancy.html': ['jobs', 'vacancies'],
+  };
+  const listKeys = emptyListTemplates[payload.template];
+  if (listKeys) {
+    const ctx = payload.context as Record<string, unknown>;
+    const hasItems = listKeys.some((key) => {
+      const value = ctx[key] as { $items?: unknown[] } | unknown[] | undefined;
+      const items = Array.isArray(value) ? value : value?.$items;
+      return Array.isArray(items) && items.length > 0;
+    });
+    if (!hasItems && !/name="robots"/i.test(html)) {
+      html = html.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
+    }
+  }
   if (!html.includes('/privacy-policy/') && html.includes('All rights reserved.')) {
     html = html.replace('All rights reserved.', 'All rights reserved. <a href="/privacy-policy/" style="color:inherit;text-decoration:underline;margin-left:10px;">Privacy Policy</a>');
   }
