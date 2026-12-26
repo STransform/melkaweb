@@ -13,6 +13,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
 from fastmcp.server.auth.providers.workos import AuthKitProvider
 
 API_BASE_URL = os.environ.get("MELKAA_API_BASE_URL", "").rstrip("/")
@@ -50,6 +52,11 @@ mcp = FastMCP(
         "through the Melkaa CMS dashboard."
     ),
 )
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health_check(_request: Request) -> PlainTextResponse:
+    return PlainTextResponse("ok")
 
 
 def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
