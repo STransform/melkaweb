@@ -61,3 +61,12 @@ Never commit either value or send the API key in chat. After setting environment
 ## Integration note
 
 This is the Django HTTP API foundation. An MCP server/tool adapter still needs to be configured to call these endpoints and expose them as tools to ChatGPT. Do not configure the adapter until the API has been reviewed, deployed, and tested in the live environment.
+
+
+## Django production settings
+
+- `DJANGO_DEBUG` defaults to `False`. Set it to `True` only in a trusted local development environment; do not enable it on cPanel production.
+- Secure session and CSRF cookies are enabled automatically when `DJANGO_DEBUG=False`.
+- Django also sends `X-Content-Type-Options: nosniff` and a same-origin referrer policy.
+- Do not enable HSTS or forced HTTPS redirects until the hosting/proxy HTTPS configuration has been verified, to avoid locking out a site or causing redirect loops.
+- The legacy `CORS_ORIGIN_ALLOW_ALL` setting is not changed in this patch because the repository does not include the standard Django CORS middleware package; verify actual browser/API cross-origin behavior separately before introducing CORS middleware or restricting origins.
