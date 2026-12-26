@@ -13,6 +13,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('DJANGO_SECRET_KEY')
 
+# Dedicated credentials for the private tutorial-draft integration.
+MELKAA_MCP_API_KEY = config('MELKAA_MCP_API_KEY', default='')
+MELKAA_MCP_AUTHOR_EMAIL = config('MELKAA_MCP_AUTHOR_EMAIL', default='')
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
