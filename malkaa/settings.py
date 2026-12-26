@@ -17,8 +17,9 @@ SECRET_KEY = config('DJANGO_SECRET_KEY')
 MELKAA_MCP_API_KEY = config('MELKAA_MCP_API_KEY', default='')
 MELKAA_MCP_AUTHOR_EMAIL = config('MELKAA_MCP_AUTHOR_EMAIL', default='')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Debug is off by default, especially on cPanel/production.
+# Set DJANGO_DEBUG=True only in a trusted local development environment.
+DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 
 
 CSRF_TRUSTED_ORIGINS = [
@@ -45,6 +46,8 @@ ALLOWED_HOSTS += [
 USE_X_FORWARDED_HOST = True
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
 
 # Application definition
 
