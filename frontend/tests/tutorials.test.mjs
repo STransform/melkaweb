@@ -70,4 +70,14 @@ test('published content renders into homepage cards and the article reader witho
   assert.doesNotMatch(article,/<script>alert/);
   const withCover = recentTutorialNodes({recent_tutorials:[{...post,image:'/media/redis.jpg'}]})[0].text;
   assert.match(withCover,/<img[^>]+src="\/media\/redis.jpg"/);
+  assert.match(article,/data-export-pdf/);
+  assert.match(article,/Export PDF/);
+  const paged = recentTutorialNodes({
+    recent_tutorials:[post],
+    recent_tutorials_pagination:{page:2,pages:3,total:25,has_prev:true,has_next:true},
+  })[0].text;
+  assert.match(paged,/home-blog-pagination/);
+  assert.match(paged,/href="\/#home-blog-title"/);
+  assert.match(paged,/href="\/\?page=3#home-blog-title"/);
+  assert.match(paged,/Page 2 of 3/);
 });

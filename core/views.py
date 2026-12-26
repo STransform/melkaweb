@@ -72,10 +72,18 @@ def index(request):
     paragraphs = paragraphs.split('\n') if paragraphs else paragraphs
     logs = LogEntry.objects.all().order_by('-action_time')[:20]  # Retrieve last 20 log entries
 
+    recent_tutorials_page = paginate(published(), 10, request)
     context = {
         'index':True,
         'recent_blogs': recent_blogs,
-        'recent_tutorials': [article_data(blog, request, False) for blog in published()[:4]],
+        'recent_tutorials': [article_data(blog, request, False) for blog in recent_tutorials_page],
+        'recent_tutorials_pagination': {
+            'page': recent_tutorials_page.number,
+            'pages': recent_tutorials_page.paginator.num_pages,
+            'total': recent_tutorials_page.paginator.count,
+            'has_prev': recent_tutorials_page.has_previous(),
+            'has_next': recent_tutorials_page.has_next(),
+        },
         'recent_news': recent_news,
         'recent_documents': recent_documents,
         'gallery_images': gallery_images,

@@ -102,6 +102,10 @@
     try { await navigator.clipboard.writeText(root.dataset.canonical); feedback.textContent = 'Link copied. Ready to share!'; }
     catch (_) { feedback.textContent = 'Copy this link: ' + root.dataset.canonical; }
   });
+  const pdfBtn = root.querySelector('[data-export-pdf]');
+  if (pdfBtn) {
+    pdfBtn.addEventListener('click', function () { window.print(); });
+  }
   const form = root.querySelector('[data-comment-form]');
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
