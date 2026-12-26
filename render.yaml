@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: melkaa-mcp
+    runtime: python
+    plan: free
+    rootDir: mcp_server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: MELKAA_API_BASE_URL
+        value: https://melkaa.com
+      - key: MELKAA_MCP_API_KEY
+        sync: false
+      - key: MCP_PUBLIC_URL
+        sync: false
+      - key: WORKOS_AUTHKIT_DOMAIN
+        sync: false

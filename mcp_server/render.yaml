@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: melkaa-mcp
+    runtime: python
+    plan: starter
+    rootDir: mcp_server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: MELKAA_API_BASE_URL
+        value: https://melkaa.com
+      - key: MELKAA_MCP_API_KEY
+        sync: false
