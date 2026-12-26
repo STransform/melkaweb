@@ -2,7 +2,7 @@ services:
   - type: web
     name: melkaa-mcp
     runtime: python
-    plan: starter
+    plan: free
     rootDir: mcp_server
     buildCommand: pip install -r requirements.txt
     startCommand: python server.py
