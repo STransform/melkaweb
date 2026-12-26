@@ -57,4 +57,6 @@ jobs:
         env:
           MELKAA_API_BASE_URL: https://melkaa.com
           MELKAA_MCP_API_KEY: ci-placeholder-not-a-real-secret
+          MCP_PUBLIC_URL: https://melkaa-mcp.example.com
+          WORKOS_AUTHKIT_DOMAIN: https://melkaa-test.authkit.app
         run: python -c "import server; assert server.mcp is not None; print('MCP server import OK')"
