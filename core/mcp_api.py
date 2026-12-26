@@ -82,14 +82,26 @@ def _validate_and_save(article, payload, creating=False):
     if unknown:
         raise ValueError("Unsupported fields: " + ", ".join(sorted(unknown)))
 
-    if creating and not payload.get("title"):
+    text_fields = (
+        "title", "content", "summary", "content_format", "tags", "difficulty",
+        "prerequisites", "author_bio", "series", "seo_description",
+    )
+    for field in text_fields:
+        if field in payload and not isinstance(payload[field], str):
+            raise ValueError(field + " must be a string.")
+
+    if creating and not payload.get("title", "").strip():
         raise ValueError("title is required.")
-    if creating and not payload.get("content"):
+    if creating and not payload.get("content", "").strip():
         raise ValueError("content is required.")
 
-    for field in ("title", "content", "summary", "content_format", "tags",
-                  "difficulty", "prerequisites", "author_bio", "series",
-                  "series_order", "seo_description"):
+    if "series_order" in payload and (
+        isinstance(payload["series_order"], bool)
+        or not isinstance(payload["series_order"], int)
+    ):
+        raise ValueError("series_order must be an integer.")
+
+    for field in text_fields + ("series_order",):
         if field in payload:
             setattr(article, field, payload[field])
 
@@ -107,6 +119,10 @@ def _validate_and_save(article, payload, creating=False):
         raise ValueError("content_format must be 'markdown' or 'legacy'.")
     if article.difficulty not in ("Beginner", "Intermediate", "Advanced"):
         raise ValueError("difficulty must be Beginner, Intermediate, or Advanced.")
+    if not article.title.strip():
+        raise ValueError("title is required.")
+    if not article.content.strip():
+        raise ValueError("content is required.")
     if len(article.title) > 255:
         raise ValueError("title must be 255 characters or fewer.")
     if len(article.summary) > 300:
