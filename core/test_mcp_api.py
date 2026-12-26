@@ -44,6 +44,25 @@ class McpDraftApiTests(TestCase):
         self.assertEqual(article.created_by, self.author)
         self.assertEqual(response.json()["article"]["category"], "Java")
 
+
+    def test_post_to_detail_endpoint_is_rejected(self):
+        response = self.client.post(
+            "/api/mcp/articles/999/",
+            data='{"title":"Unexpected","content":"Should not be created"}',
+            content_type="application/json", **self.headers,
+        )
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(Blog.objects.count(), 0)
+
+    def test_boolean_category_id_is_rejected(self):
+        response = self.client.post(
+            "/api/mcp/articles/",
+            data='{"title":"Invalid category","content":"Content","category_id":true}',
+            content_type="application/json", **self.headers,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Blog.objects.count(), 0)
+
     def test_list_and_detail_only_return_drafts(self):
         draft = Blog.objects.create(title="Draft", content="Content", created_by=self.author)
         Blog.objects.create(title="Published", content="Public", created_by=self.author, published_status="Published")
