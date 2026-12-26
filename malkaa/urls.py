@@ -1,9 +1,10 @@
 
 from django.contrib import admin
 from django.http import HttpResponse
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
 from django.views.generic import TemplateView
 from core.views import index, search, portfolio, EventListPage, GalleryImagePage, GalleryVideoPage, Contact, BidPage
 from core.mcp_api import articles as mcp_articles, categories as mcp_categories
@@ -71,5 +72,6 @@ def ads_txt(_request):
 urlpatterns = [
     path('ads.txt', ads_txt, name='ads_txt'),
     *i18n_patterns(*urlpatterns, prefix_default_language=False),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+]
 

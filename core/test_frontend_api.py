@@ -101,3 +101,18 @@ class FrontendApiTests(TestCase):
         response = self.client.get('/api/frontend/site/')
         self.assertTrue(response.json()['user']['authenticated'])
         self.assertEqual(response.json()['user']['name'], 'Reader')
+
+    def test_static_and_media_served_when_debug_is_false(self):
+        import os
+        from django.conf import settings
+        from django.test import override_settings
+
+        sample_path = os.path.join(settings.MEDIA_ROOT, 'ci-media-check.txt')
+        with open(sample_path, 'w', encoding='utf-8') as fh:
+            fh.write('melka-media-ok')
+        with override_settings(DEBUG=False):
+            static_resp = self.client.get('/static/front/css/tutorials.css')
+            media_resp = self.client.get('/media/ci-media-check.txt')
+            self.assertEqual(static_resp.status_code, 200)
+            self.assertEqual(media_resp.status_code, 200)
+            self.assertEqual(b''.join(media_resp.streaming_content), b'melka-media-ok')
