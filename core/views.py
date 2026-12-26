@@ -77,6 +77,18 @@ def index(request):
         'index':True,
         'recent_blogs': recent_blogs,
         'recent_tutorials': [article_data(blog, request, False) for blog in recent_tutorials_page],
+        'explore_tutorials': [
+            {
+                'id': blog.pk,
+                'title': blog.title,
+                'url': blog.get_absolute_url(),
+                'image': blog.images.url if blog.images else '',
+                'category': str(blog.blog_category or ''),
+                'minutes': blog.reading_minutes,
+                'views': blog.visits.count(),
+            }
+            for blog in published().select_related('blog_category')
+        ],
         'recent_tutorials_pagination': {
             'page': recent_tutorials_page.number,
             'pages': recent_tutorials_page.paginator.num_pages,

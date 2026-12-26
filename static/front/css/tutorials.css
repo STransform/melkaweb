@@ -242,6 +242,15 @@ body.tutorial-image-open{overflow:hidden}
 .home-blog-pagination a:hover{background:#eef6ff;border-color:#0572bb;color:#0572bb}
 .home-blog-pagination .tutorial-page-disabled{opacity:.45;cursor:not-allowed}
 
+/* Scrollable all-posts sidebar list */
+.home-sidebar-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.home-sidebar-panel-head h3{margin:0}
+.home-sidebar-count{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:#e9f4ff;color:#0572bb;font-size:11px;font-weight:700}
+.home-sidebar-scroll{max-height:460px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+.home-sidebar-scroll::-webkit-scrollbar{width:6px}
+.home-sidebar-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+.home-sidebar-scroll::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
 /* Export PDF button & clean print stylesheet */
 .tutorial-share .tutorial-pdf-btn{background:#0f2942;color:#ffffff;border-color:#0f2942}
 .tutorial-share .tutorial-pdf-btn:hover{background:#154c79;border-color:#154c79;color:#ffffff}
