@@ -110,6 +110,13 @@ def _validate_and_save(article, payload, creating=False):
         if category_id in (None, ""):
             article.blog_category = None
         else:
+            valid_category_id = (
+                isinstance(category_id, int) and not isinstance(category_id, bool)
+            ) or (
+                isinstance(category_id, str) and category_id.strip().isdecimal()
+            )
+            if not valid_category_id:
+                raise ValueError("category_id must be an integer.")
             try:
                 article.blog_category = BlogCategory.objects.get(pk=int(category_id))
             except (TypeError, ValueError, BlogCategory.DoesNotExist):
@@ -162,6 +169,8 @@ def articles(request, article_id=None):
         return JsonResponse({"total": total, "limit": limit, "offset": offset, "articles": items})
 
     if request.method == "POST":
+        if article_id is not None:
+            return _json_error("POST is only supported on the articles collection endpoint.", 405)
         author = _author()
         if author is None:
             return _json_error("MELKAA_MCP_AUTHOR_EMAIL must identify an active staff account.", 503)
