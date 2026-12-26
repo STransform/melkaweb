@@ -20,6 +20,8 @@ REQUEST_TIMEOUT = float(os.environ.get("MELKAA_API_TIMEOUT_SECONDS", "20"))
 
 mcp = FastMCP(
     "Melkaa CMS",
+    host="0.0.0.0",
+    port=int(os.environ.get("PORT", "8000")),
     instructions=(
         "Manage Melkaa.com technical tutorial drafts. You may create, list, "
         "and read drafts. New content is always saved as a draft; never claim "
