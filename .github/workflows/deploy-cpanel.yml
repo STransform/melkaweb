@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
           pip install -r requirements.txt
-          python manage.py test core.test_frontend_api core.test_admin_api accounts.tests --settings=core.frontend_test_settings
+          python manage.py test core.test_frontend_api core.test_admin_api core.test_mcp_api accounts.tests --settings=core.frontend_test_settings
 
       - name: Create restart trigger files for LiteSpeed/Passenger
         run: |

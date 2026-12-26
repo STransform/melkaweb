@@ -1,0 +1,35 @@
+name: Pull request tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  django-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install system dependencies and Python packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y default-libmysqlclient-dev pkg-config
+          pip install -r requirements.txt
+
+      - name: Run Django API and account tests
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key
+        run: |
+          python manage.py test core.test_frontend_api core.test_admin_api core.test_mcp_api accounts.tests --settings=core.frontend_test_settings
