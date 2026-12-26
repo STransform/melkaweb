@@ -72,13 +72,33 @@ export default function ModelForm({
       body.set('publish_action', action);
       body.set('published_status', action);
     }
-    const freshToken = await fetch('/api/frontend/csrf/', {cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r => r.json());
+    const csrfResponse = await fetch('/api/frontend/csrf/', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(15000),
+    });
+    const csrfContentType = csrfResponse.headers.get('content-type') || '';
+    const freshToken = csrfResponse.ok && csrfContentType.includes('application/json')
+      ? await csrfResponse.json()
+      : { csrfToken };
     const response = await fetch(`/api/frontend/admin/${model}/${editing ? `${id}/` : ''}`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'X-CSRFToken': freshToken.csrfToken || csrfToken || '' },
       body,
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(60000),
     });
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      if (response.status === 401 || response.status === 403) {
+        setErrors({ '__all__': ['Your admin session or security token expired. Sign in again in another tab, then click Save again — your writing is still here.'] });
+      } else if (response.status === 413) {
+        setErrors({ '__all__': ['The uploaded image or post is too large for the server (HTTP 413). Try a smaller cover image.'] });
+      } else {
+        setErrors({ '__all__': [`Server returned an unexpected response (HTTP ${response.status}). Please try again — your writing is still here.`] });
+      }
+      return;
+    }
     const payload = await response.json();
     if (response.ok) {
       if (model === 'Blog') fields.filter(field=>field.name.startsWith('content_')).forEach(field=>{try{localStorage.removeItem(`melka-blog-${id || 'new'}-${field.name}`);}catch{/* Storage may be disabled. */}});
@@ -95,9 +115,18 @@ export default function ModelForm({
       }
       router.refresh();
     } else {
-      setErrors(payload.errors || {'__all__':[payload.detail || 'Unable to save. Please check your permissions and try again.']});
+      setErrors(payload.errors || {'__all__':[payload.detail || `Unable to save (HTTP ${response.status}). Please check your permissions and try again.`]});
     }
-    } catch { setErrors({'__all__':['Unable to save. Please try again. Your writing is still here.']}); }
+    } catch (error) {
+      const isTimeout = error instanceof DOMException && error.name === 'TimeoutError';
+      setErrors({
+        '__all__': [
+          isTimeout
+            ? 'Saving timed out after 60 seconds. Please check your connection and try again — your writing is still here.'
+            : `Unable to save (${error instanceof Error ? error.message : 'network error'}). Please try again — your writing is still here.`,
+        ],
+      });
+    }
     finally { setPending(false); }
   }
 

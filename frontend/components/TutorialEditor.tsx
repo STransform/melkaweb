@@ -137,13 +137,25 @@ export default function TutorialEditor({ name, id, initial, draftKey, required=f
     if (!list.length) return;
     setBusy(true);
     try {
-      const {csrfToken} = await fetch('/api/frontend/csrf/',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r => r.json());
+      const csrfRes = await fetch('/api/frontend/csrf/', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(15000),
+      });
+      const { csrfToken } = await csrfRes.json();
       const snippets: string[] = [];
       for (const file of list) {
         const body = new FormData(); body.set('image',file);
-        const response = await fetch('/api/frontend/tutorial-images/',{method:'POST',headers:{'X-CSRFToken':csrfToken},body,signal:AbortSignal.timeout(20000)});
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || 'Upload failed.');
+        const response = await fetch('/api/frontend/tutorial-images/', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRFToken': csrfToken },
+          body,
+          signal: AbortSignal.timeout(30000),
+        });
+        const contentType = response.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await response.json() : {};
+        if (!response.ok) throw new Error(data.detail || `Upload failed (HTTP ${response.status}).`);
         const alt = (file.name || 'Tutorial screenshot').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
         snippets.push(`![${alt || 'Tutorial screenshot'}](${data.url})`);
       }
