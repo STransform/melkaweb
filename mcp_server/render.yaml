@@ -6,7 +6,6 @@ services:
     rootDir: mcp_server
     buildCommand: pip install -r requirements.txt
     startCommand: python server.py
-    healthCheckPath: /
     envVars:
       - key: MELKAA_API_BASE_URL
         value: https://melkaa.com
