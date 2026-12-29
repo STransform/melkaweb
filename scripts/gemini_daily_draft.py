@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -14,7 +15,7 @@ from melkaa_draft_tool import _load_dotenv, _request  # noqa: E402
 
 
 def _call_gemini(prompt: str, api_key: str, model: str) -> dict:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    models = [model] + [m for m in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite") if m != model]
     body = json.dumps(
         {
             "contents": [{"parts": [{"text": prompt}]}],
@@ -24,26 +25,43 @@ def _call_gemini(prompt: str, api_key: str, model: str) -> dict:
             },
         }
     ).encode("utf-8")
-    req = Request(
-        url,
-        data=body,
-        method="POST",
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        with urlopen(req, timeout=90) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1000]
-        raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail}") from exc
-    except (URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not reach Gemini API: {exc}") from exc
 
-    try:
-        text = payload["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text)
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Unexpected Gemini response format: {payload}") from exc
+    last_error: Exception | None = None
+    for candidate_model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent?key={api_key}"
+        for attempt in range(3):
+            req = Request(
+                url,
+                data=body,
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with urlopen(req, timeout=90) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                try:
+                    text = payload["candidates"][0]["content"]["parts"][0]["text"]
+                    return json.loads(text)
+                except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+                    raise RuntimeError(f"Unexpected Gemini response format: {payload}") from exc
+            except HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+                last_error = RuntimeError(f"Gemini API HTTP {exc.code} ({candidate_model}): {detail}")
+                if exc.code == 404:
+                    break
+                if exc.code in {429, 500, 503, 504} and attempt < 2:
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                if exc.code in {429, 500, 503, 504}:
+                    break
+                raise last_error from exc
+            except (URLError, TimeoutError) as exc:
+                last_error = RuntimeError(f"Could not reach Gemini API ({candidate_model}): {exc}")
+                if attempt < 2:
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                break
+    raise last_error or RuntimeError("Gemini API request failed.")
 
 
 def main() -> int:
