@@ -51,7 +51,7 @@ def main() -> int:
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not gemini_key:
         raise RuntimeError("GEMINI_API_KEY is not set.")
-    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
     categories_resp = _request("GET", "/api/mcp/categories/")
     categories = categories_resp.get("categories", [])
