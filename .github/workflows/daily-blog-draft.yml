@@ -1,0 +1,27 @@
+name: Daily Gemini Blog Draft
+
+on:
+  schedule:
+    # 06:00 UTC = 9:00 AM Africa/Nairobi (EAT)
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  draft-tutorial:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate and submit tutorial draft to Melkaa
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MELKAA_MCP_API_KEY: ${{ secrets.MELKAA_MCP_API_KEY }}
+          MELKAA_API_BASE_URL: https://melkaa.com
+        run: python3 scripts/gemini_daily_draft.py
