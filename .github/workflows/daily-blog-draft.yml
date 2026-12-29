@@ -23,5 +23,5 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MELKAA_MCP_API_KEY: ${{ secrets.MELKAA_MCP_API_KEY }}
-          MELKAA_API_BASE_URL: https://melkaa.com
+          MELKAA_API_BASE_URL: https://backend.melkaa.com
         run: python3 scripts/gemini_daily_draft.py

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -35,26 +36,34 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
     if not api_key:
         raise RuntimeError("MELKAA_MCP_API_KEY is not set in environment or .env.")
     data = None if payload is None else json.dumps(payload).encode("utf-8")
-    req = Request(
-        f"{base_url}{path}",
-        data=data,
-        method=method,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "User-Agent": "Melkaa-Automation-CLI/1.0",
-        },
-    )
-    try:
-        with urlopen(req, timeout=45) as resp:
-            raw = resp.read().decode("utf-8")
-            return json.loads(raw) if raw else {"success": True}
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1000]
-        raise RuntimeError(f"Melkaa API HTTP {exc.code}: {detail}") from exc
-    except (URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not reach Melkaa API: {exc}") from exc
+    for attempt in range(3):
+        req = Request(
+            f"{base_url}{path}",
+            data=data,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "Melkaa-Automation-CLI/1.0",
+            },
+        )
+        try:
+            with urlopen(req, timeout=45) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else {"success": True}
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1000]
+            if exc.code in {500, 502, 503, 504} and attempt < 2 and method == "GET":
+                time.sleep(5)
+                continue
+            raise RuntimeError(f"Melkaa API HTTP {exc.code}: {detail}") from exc
+        except (URLError, TimeoutError) as exc:
+            if attempt < 2 and method == "GET":
+                time.sleep(5)
+                continue
+            raise RuntimeError(f"Could not reach Melkaa API: {exc}") from exc
+    raise RuntimeError("Melkaa API request failed after retries.")
 
 
 def main(argv: list[str]) -> int:
