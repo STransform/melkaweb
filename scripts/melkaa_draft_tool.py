@@ -47,7 +47,7 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
         },
     )
     try:
-        with urlopen(req, timeout=20) as resp:
+        with urlopen(req, timeout=45) as resp:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {"success": True}
     except HTTPError as exc:
