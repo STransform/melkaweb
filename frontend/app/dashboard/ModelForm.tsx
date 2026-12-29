@@ -77,10 +77,15 @@ export default function ModelForm({
       credentials: 'same-origin',
       signal: AbortSignal.timeout(15000),
     });
-    const csrfContentType = csrfResponse.headers.get('content-type') || '';
-    const freshToken = csrfResponse.ok && csrfContentType.includes('application/json')
-      ? await csrfResponse.json()
-      : { csrfToken };
+    const csrfRaw = await csrfResponse.text();
+    let freshToken: { csrfToken?: string } = { csrfToken };
+    if (csrfResponse.ok && csrfRaw.trim()) {
+      try {
+        freshToken = JSON.parse(csrfRaw);
+      } catch {
+        freshToken = { csrfToken };
+      }
+    }
     const response = await fetch(`/api/frontend/admin/${model}/${editing ? `${id}/` : ''}`, {
       method: 'POST',
       credentials: 'same-origin',
@@ -88,18 +93,25 @@ export default function ModelForm({
       body,
       signal: AbortSignal.timeout(60000),
     });
+    const rawBody = await response.text();
     const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
+    if (!rawBody.trim() || !contentType.includes('application/json')) {
       if (response.status === 401 || response.status === 403) {
-        setErrors({ '__all__': ['Your admin session or security token expired. Sign in again in another tab, then click Save again — your writing is still here.'] });
+        setErrors({ '__all__': [`Your admin session or security check was rejected (HTTP ${response.status}). Sign in again in another tab, then click Save again — your writing is still here.`] });
       } else if (response.status === 413) {
         setErrors({ '__all__': ['The uploaded image or post is too large for the server (HTTP 413). Try a smaller cover image.'] });
       } else {
-        setErrors({ '__all__': [`Server returned an unexpected response (HTTP ${response.status}). Please try again — your writing is still here.`] });
+        setErrors({ '__all__': [`Server returned an unexpected response (HTTP ${response.status}${rawBody.trim() ? '' : ', empty body'}). Please try again — your writing is still here.`] });
       }
       return;
     }
-    const payload = await response.json();
+    let payload: { id?: number; published_status?: string; errors?: Record<string, string[]>; detail?: string };
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      setErrors({ '__all__': [`Server returned invalid JSON (HTTP ${response.status}). Please try again — your writing is still here.`] });
+      return;
+    }
     if (response.ok) {
       if (model === 'Blog') fields.filter(field=>field.name.startsWith('content_')).forEach(field=>{try{localStorage.removeItem(`melka-blog-${id || 'new'}-${field.name}`);}catch{/* Storage may be disabled. */}});
       if (model === 'Blog' && payload.id) {
