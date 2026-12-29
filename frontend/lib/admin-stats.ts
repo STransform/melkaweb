@@ -24,7 +24,7 @@ export async function fetchAdminJson<T>(
     const response = await fetch(`${origin}${path}`, {
       cache: 'no-store',
       redirect: 'manual',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
       headers: { cookie },
     });
     const contentType = response.headers.get('content-type') || '';
