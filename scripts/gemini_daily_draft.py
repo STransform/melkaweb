@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -12,6 +13,18 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from melkaa_draft_tool import _load_dotenv, _request  # noqa: E402
+
+
+def _parse_gemini_json(text: str) -> dict:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        # Gemini occasionally emits invalid \' escapes inside JSON strings.
+        repaired = re.sub(r"(?<!\\)\\'", "'", cleaned)
+        return json.loads(repaired)
 
 
 def _call_gemini(prompt: str, api_key: str, model: str) -> dict:
@@ -40,10 +53,15 @@ def _call_gemini(prompt: str, api_key: str, model: str) -> dict:
                 with urlopen(req, timeout=90) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 try:
-                    text = payload["candidates"][0]["content"]["parts"][0]["text"]
-                    return json.loads(text)
+                    parts = payload["candidates"][0]["content"]["parts"]
+                    text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+                    return _parse_gemini_json(text)
                 except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-                    raise RuntimeError(f"Unexpected Gemini response format: {payload}") from exc
+                    last_error = RuntimeError(f"Unexpected Gemini response format ({candidate_model}): {exc}")
+                    if attempt < 2:
+                        time.sleep(3)
+                        continue
+                    break
             except HTTPError as exc:
                 detail = exc.read().decode("utf-8", errors="replace")[:1000]
                 last_error = RuntimeError(f"Gemini API HTTP {exc.code} ({candidate_model}): {detail}")
