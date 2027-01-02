@@ -47,12 +47,6 @@ class Command(BaseCommand):
         if not categories:
             raise CommandError("No blog categories found in database.")
 
-        author = _author()
-        if not author:
-            raise CommandError(
-                "MELKAA_MCP_AUTHOR_EMAIL is not configured or does not match an active staff user."
-            )
-
         existing_titles = list(
             Blog.objects.order_by("-created_date")
             .values_list("title", flat=True)[:50]
@@ -65,6 +59,12 @@ class Command(BaseCommand):
         if options["dry_run"]:
             self.stdout.write(json.dumps(draft_payload, indent=2))
             return
+
+        author = _author()
+        if not author:
+            raise CommandError(
+                "MELKAA_MCP_AUTHOR_EMAIL is not configured or does not match an active staff user."
+            )
 
         article = Blog(created_by=author)
         _validate_and_save(article, draft_payload, creating=True)
