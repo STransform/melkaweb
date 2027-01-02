@@ -1,4 +1,7 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from blogs.models import Blog, BlogCategory
@@ -97,3 +100,28 @@ class McpDraftApiTests(TestCase):
         self.assertEqual(response.status_code, 404)
         published.refresh_from_db()
         self.assertEqual(published.title, "Published")
+
+    @patch.dict("os.environ", {"GEMINI_API_KEY": "test-gemini-key"})
+    def test_generate_daily_draft_command_creates_hold_draft(self):
+        fake_payload = {
+            "title": "Zero-Downtime Migrations in Django",
+            "content": "## Intro\n\nKeep deployments safe.",
+            "category_id": self.category.pk,
+            "summary": "Safe schema changes in Django.",
+            "content_format": "markdown",
+            "tags": "Django, Migrations",
+            "difficulty": "Intermediate",
+            "prerequisites": "Django 4+",
+            "seo_description": "Learn zero-downtime Django migrations.",
+        }
+        with patch(
+            "core.management.commands.generate_daily_draft._load_gemini_builder",
+            return_value=lambda *args: fake_payload,
+        ):
+            call_command("generate_daily_draft")
+
+        article = Blog.objects.get()
+        self.assertEqual(article.title, "Zero-Downtime Migrations in Django")
+        self.assertEqual(article.published_status, "Hold")
+        self.assertEqual(article.created_by, self.author)
+        self.assertEqual(article.blog_category, self.category)

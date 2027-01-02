@@ -1,9 +1,10 @@
 name: Daily Gemini Blog Draft
 
+# Scheduled runs are handled directly on the cPanel server via:
+#   python manage.py generate_daily_draft
+# because Imunify360 blocks GitHub Actions Azure IPs on /api/mcp/* (HTTP 403).
+# Keep workflow_dispatch here for manual runs once /api/mcp/* is whitelisted.
 on:
-  schedule:
-    # 06:00 UTC = 9:00 AM Africa/Nairobi (EAT)
-    - cron: '0 6 * * *'
   workflow_dispatch:
 
 jobs:

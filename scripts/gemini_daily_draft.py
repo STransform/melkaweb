@@ -82,25 +82,13 @@ def _call_gemini(prompt: str, api_key: str, model: str) -> dict:
     raise last_error or RuntimeError("Gemini API request failed.")
 
 
-def main() -> int:
-    _load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not gemini_key:
-        raise RuntimeError("GEMINI_API_KEY is not set.")
-    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
-
-    categories_resp = _request("GET", "/api/mcp/categories/")
-    categories = categories_resp.get("categories", [])
-    if not categories:
-        raise RuntimeError("No blog categories found on Melkaa.")
-
-    drafts_resp = _request("GET", "/api/mcp/articles/?limit=50&offset=0")
-    existing_titles = [
-        item.get("title", "")
-        for item in drafts_resp.get("articles", drafts_resp.get("items", []))
-        if item.get("title")
-    ]
-
+def build_draft_payload(
+    categories: list[dict],
+    existing_titles: list[str],
+    gemini_key: str,
+    gemini_model: str,
+) -> dict:
+    """Generate and normalize a Melkaa tutorial draft payload using Gemini."""
     prompt = (
         "You are a senior software engineer writing an original, practical technical tutorial "
         "for MelkaTech (melkaa.com).\n\n"
@@ -133,7 +121,7 @@ def main() -> int:
     if difficulty not in {"Beginner", "Intermediate", "Advanced"}:
         difficulty = "Intermediate"
 
-    draft_payload = {
+    return {
         "title": str(article["title"]).strip()[:255],
         "content": str(article["content"]).strip(),
         "category_id": category_id,
@@ -142,8 +130,30 @@ def main() -> int:
         "tags": str(article.get("tags", "")).strip()[:250],
         "difficulty": difficulty,
         "prerequisites": str(article.get("prerequisites", "")).strip(),
-        "seo_description": str(article.get("seo_description", "")).strip()[:300],
+        "seo_description": str(article.get("seo_description", "")).strip()[:160],
     }
+
+
+def main() -> int:
+    _load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        raise RuntimeError("GEMINI_API_KEY is not set.")
+    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+
+    categories_resp = _request("GET", "/api/mcp/categories/")
+    categories = categories_resp.get("categories", [])
+    if not categories:
+        raise RuntimeError("No blog categories found on Melkaa.")
+
+    drafts_resp = _request("GET", "/api/mcp/articles/?limit=50&offset=0")
+    existing_titles = [
+        item.get("title", "")
+        for item in drafts_resp.get("articles", drafts_resp.get("items", []))
+        if item.get("title")
+    ]
+
+    draft_payload = build_draft_payload(categories, existing_titles, gemini_key, gemini_model)
 
     if "--dry-run" in sys.argv:
         print(json.dumps(draft_payload, indent=2))
