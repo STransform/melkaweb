@@ -11,13 +11,14 @@ from blogs.models import Blog, BlogCategory
 from core.mcp_api import _author, _serialize, _validate_and_save
 
 
-def _load_gemini_builder():
+def _load_gemini_helpers():
     scripts_dir = str(Path(settings.BASE_DIR) / "scripts")
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)
     from gemini_daily_draft import build_draft_payload
+    from melkaa_draft_tool import _load_dotenv
 
-    return build_draft_payload
+    return build_draft_payload, _load_dotenv
 
 
 class Command(BaseCommand):
@@ -31,6 +32,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        build_draft_payload, load_dotenv = _load_gemini_helpers()
+        load_dotenv(Path(settings.BASE_DIR) / ".env")
+
         gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not gemini_key:
             raise CommandError("GEMINI_API_KEY is not set.")
@@ -54,7 +58,6 @@ class Command(BaseCommand):
             .values_list("title", flat=True)[:50]
         )
 
-        build_draft_payload = _load_gemini_builder()
         draft_payload = build_draft_payload(
             categories, existing_titles, gemini_key, gemini_model
         )

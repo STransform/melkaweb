@@ -115,8 +115,8 @@ class McpDraftApiTests(TestCase):
             "seo_description": "Learn zero-downtime Django migrations.",
         }
         with patch(
-            "core.management.commands.generate_daily_draft._load_gemini_builder",
-            return_value=lambda *args: fake_payload,
+            "core.management.commands.generate_daily_draft._load_gemini_helpers",
+            return_value=(lambda *args: fake_payload, lambda *args: None),
         ):
             call_command("generate_daily_draft")
 
